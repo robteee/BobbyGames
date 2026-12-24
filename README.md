@@ -1,5 +1,5 @@
 # BobbyGames
-**Version 0.3.1 preview — part of the BobbyOs ecosystem.**
+**Version 0.3.2-rc.1 development candidate — part of the BobbyOs ecosystem.**
 
 A Playnite 10.67 fork and portable launcher focused on controller-first gaming, accurate standalone game discovery and keeping your existing library history.
 
@@ -8,6 +8,14 @@ A Playnite 10.67 fork and portable launcher focused on controller-first gaming, 
 Download [BobbyGames-v0.3.1-Setup.exe](https://github.com/robteee/BobbyGames/releases/tag/v0.3.1) from release Assets. Open the download, choose the program directory and shortcuts, configure discovery sources, review and confirm. Click **Open BobbyGames**. Next time, use Windows Start or the optional desktop shortcut.
 
 **No PowerShell, manual ZIP extraction, File Explorer navigation or separate theme/add-on setup.**
+
+## v0.3.2-rc.1 installer candidate
+
+- Program location and library choice are separate: new installations can copy or start fresh; upgrades can keep, copy or start fresh. Switching an upgrade to a different library creates separate data and retains the previous data.
+- Copy accepts a populated Playnite library folder or profile folder, including a configured database path. The original library is copied, not moved or overwritten.
+- A new program destination must still be unused. An occupied default suggests a separate folder and validation identifies exactly which field and path is invalid.
+- Windows validation workflow builds the candidate and runs regression fixtures and WinForms migration tests before uploading a candidate artifact. No release is published automatically.
+- Only a library database and its assets are imported, not all application settings, extensions or store credentials. Engine installation and live library compatibility still require a full smoke test.
 
 ## v0.3.1 setup patch
 
@@ -32,7 +40,7 @@ See [README.txt](packaging/README.txt) for full installation, upgrade, scanning,
 - Scanner fixture tests: `dotnet run --project bobbygames-tests/Scanner.Tests.csproj`
 - Add-on: `dotnet build addons/BobbyScanner/BobbyScanner.csproj -c Release -p:PlayniteSDKPath=path/to/Playnite.SDK.dll` (official 10.67 SDK)
 - Payloads: `python packaging/package.py`
-- Installer: `dotnet build packaging/installer/BobbyGames.Setup.csproj -c Release` after packaging payloads. Copy the resulting Windows executable to `BobbyGames-v0.3.1-Setup.exe`.
+- Installer: `dotnet build packaging/installer/BobbyGames.Setup.csproj -c Release` after packaging payloads. Copy the resulting Windows executable to `BobbyGames-v0.3.2-rc.1-Setup.exe`. On Windows, build and run the isolated installer test project through the validation workflow.
 - Full native WPF fork: requires upstream Windows build resources; see [original documentation](README.Playnite.md). Licensed controller-font/audio resources are not supplied or reconstructed.
 
 ## Preview limitations

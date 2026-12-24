@@ -47,3 +47,18 @@
   Test Upgrade separately (fixed existing folder, explicit Keep).
 - Actual Windows UI, install, upgrade, registry and uninstall runtime checks
   remain pending; Linux fixtures validate selection logic and build only.
+
+# v0.3.2-rc.1 regression gate
+- `bobbygames-tests`: independent mode/library selection, populated profile and
+  library resolution, exact copied bytes, source isolation, occupied destination.
+- `packaging/installer-tests`: disposable Windows runner only. Opens actual
+  WinForms setup against mock new/legacy profiles, checks controls and review,
+  creates separate copied data, applies the actual payload upgrade (stub engine
+  files), and verifies both prior libraries remain intact. Produces form images.
+- `.github/workflows/bobbygames-installer.yml`: gates candidate artifact on
+  fixture tests, installer build and Windows form/migration tests. No public
+  release, tag or automatic merge.
+- Full engine download/extraction, actual Playnite database deserialization,
+  registration/shortcuts, uninstall/reinstall and Moonlight are NOT exercised
+  by these fixtures. A full disposable Windows installation smoke test is
+  required before promotion to a release.

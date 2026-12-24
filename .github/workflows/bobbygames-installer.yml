@@ -1,0 +1,50 @@
+name: BobbyGames installer validation
+on:
+  push:
+    branches: [master, 'installer/**']
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows-installer:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      BOBBYGAMES_DISPOSABLE_TEST_USER: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Scanner and library regression fixtures
+        run: dotnet run --project bobbygames-tests/Scanner.Tests.csproj -c Release
+      - name: Build installer and Windows UI fixtures
+        run: dotnet build packaging/installer-tests/Installer.Windows.Tests.csproj -c Release
+      - name: Windows form and migration tests
+        shell: pwsh
+        run: |
+          & .\packaging\installer-tests\bin\Release\net462\BobbyGames.Installer.Windows.Tests.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Upload UI evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer-ui-evidence
+          path: test-screenshots/
+          if-no-files-found: ignore
+      - name: Stage validated release candidate
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force candidate | Out-Null
+          $name = 'BobbyGames-v0.3.2-rc.1-Setup.exe'
+          Copy-Item packaging/installer/bin/Release/net462/BobbyGames.Setup.exe "candidate/$name"
+          $hash = (Get-FileHash "candidate/$name" -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $name" | Set-Content -Encoding ascii "candidate/$name.sha256"
+      - name: Upload release candidate (not a public release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: BobbyGames-v0.3.2-rc.1-Windows
+          path: candidate/
+          if-no-files-found: error

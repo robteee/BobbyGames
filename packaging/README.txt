@@ -1,20 +1,21 @@
-ROB HOLDINGS / BOBBYGAMES v0.3.1
+ROB HOLDINGS / BOBBYGAMES v0.3.2-rc.1
 ================================
 
 START HERE: INSTALL OR UPGRADE (Windows 10/11)
-1. Download BobbyGames-v0.3.1-Setup.exe from the GitHub release Assets.
+1. Use the installer candidate from a successful Windows validation run.
+   The release candidate is not a published stable release.
 2. Open the file directly from the browser's Downloads list (Ctrl+J).
-3. Choose an installation mode. Upgrade existing explicitly retains its
-   library and settings in place. Choose New installation to edit or Browse
-   the destination and choose a different library. A new install requires a
-   separate new/empty folder; the previous installation and its data remain
-   intact. Windows registration and selected shortcuts point to the new one.
-   Exit all Playnite/BobbyGames processes before installing or upgrading.
-4. For a new installation, explicitly choose Start fresh (empty library and
-   new settings) or Copy an existing library (use a detected library or
-   Browse to the folder containing database.json). Only the chosen database
-   is copied; source files and application credentials are not modified.
-   Retained data is never silently reused. You can browse and copy its library.
+3. Choose the program installation mode. Upgrade uses the existing program
+   folder; New installation uses a new or empty program folder. The latter
+   requirement is for PROGRAM files, not your existing library. Exit all
+   Playnite/BobbyGames processes before installing or upgrading.
+4. Separately choose your library. Upgrade allows Keep current BobbyGames
+   library, Copy existing library, or Start fresh. New install allows Copy
+   or Start fresh. Copy accepts a populated Playnite profile folder or its
+   library folder (database.json). The database and library assets are copied
+   to new, isolated data; the source and previous BobbyGames data are retained.
+   Application settings, extensions and store credentials are not copied.
+   Start fresh creates an empty library; do not select it to migrate history.
 5. On Discovery sources, enter one folder per line or Add folders. Open a
    parent folder and Ctrl/Shift-select multiple sibling folders at once:
      Installed game folders: C:\Games, D:\Games, etc.
@@ -70,7 +71,7 @@ UNINSTALL / REINSTALL
 Windows Settings > Apps > Installed apps > BobbyGames > Uninstall.
 Choose YES to keep data (recommended), NO to remove data (second confirmation),
 or Cancel. External game folders and databases outside BobbyGames are not
-deleted. Fresh v0.3.1 installs have a unique separate user data directory,
+deleted. Fresh v0.3.2-rc.1 installs have a unique separate user data directory,
 shown during setup. To restore kept library data, select Copy an existing
 library and browse to its library folder. New settings are generated.
 Upgraded v0.2 installs
