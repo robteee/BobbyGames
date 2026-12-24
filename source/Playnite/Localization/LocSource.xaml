@@ -17,7 +17,7 @@
     <sys:String x:Key="LOCAboutSourceLink">Source Code at GitHub</sys:String>
     <sys:String x:Key="LOCAboutCreateDiagButton">Create diag. package</sys:String>
     <sys:String x:Key="LOCAboutSendDiagButton">Send diag. information</sys:String>
-    <sys:String x:Key="LOCAboutWindowTitle">About Playnite</sys:String>
+    <sys:String x:Key="LOCAboutWindowTitle">About BobbyGames</sys:String>
     <sys:String x:Key="LOCAboutAuthor">Made by Josef Němec</sys:String>
     <sys:String x:Key="LOCCategoryWindowTitle">Assign Category</sys:String>
     <sys:String x:Key="LOCCategorySetButton">Set Categories</sys:String>
@@ -52,7 +52,7 @@ If you want to help us fix this issue, please send diagnostic information. Thank
     <sys:String x:Key="LOCCrashRestartPlaynite">Restart Playnite</sys:String>
     <sys:String x:Key="LOCCrashRestartSafe">Restart in Safe Mode</sys:String>
     <sys:String x:Key="LOCCrashRestartSafeTooltip">Disabling all 3rd party extensions and using default theme.</sys:String>
-    <sys:String x:Key="LOCCrashClosePlaynite">Exit Playnite</sys:String>
+    <sys:String x:Key="LOCCrashClosePlaynite">Exit BobbyGames</sys:String>
     <sys:String x:Key="LOCCrashUserActionsDescription">Actions taken before the crash (in English):</sys:String>
     <sys:String x:Key="LOCLibraryManager">Library Manager</sys:String>
     <sys:String x:Key="LOCGameRemoveAskTitle">Remove Game(s)?</sys:String>
@@ -246,7 +246,7 @@ Selecting "add to exclusion list" option will prevent games from being imported 
     <sys:String x:Key="LOCMenuAddGameInstalled">Scan Automatically…</sys:String>
     <sys:String x:Key="LOCMenuAddGameEmulated">Emulated Game…</sys:String>
     <sys:String x:Key="LOCMenuAddWindowsStore">Microsoft Store application…</sys:String>
-    <sys:String x:Key="LOCMenuAbout">About Playnite</sys:String>
+    <sys:String x:Key="LOCMenuAbout">About BobbyGames</sys:String>
     <sys:String x:Key="LOCMenuIssues">Send Feedback</sys:String>
     <sys:String x:Key="LOCMenuOpenFullscreen">Switch to Fullscreen Mode</sys:String>
     <sys:String x:Key="LOCMenuLinksTitle">Links</sys:String>
@@ -343,7 +343,7 @@ Selecting "add to exclusion list" option will prevent games from being imported 
     <sys:String x:Key="LOCSettingsSkinColorFullscreen">Fullscreen Theme Profile</sys:String>
     <sys:String x:Key="LOCSettingsDBLocation">Database Location</sys:String>
     <sys:String x:Key="LOCSettingsLoginStatus">Login status:</sys:String>
-    <sys:String x:Key="LOCSettingsWindowTitle">Playnite Settings</sys:String>
+    <sys:String x:Key="LOCSettingsWindowTitle">BobbyGames Settings</sys:String>
     <sys:String x:Key="LOCSettingsClearWebCache">Clear web cache</sys:String>
     <sys:String x:Key="LOCSettingsClearWebCacheTooltip">May solve issues encountered while linking accounts.</sys:String>
     <sys:String x:Key="LOCSettingsShowTray">Show system tray icon</sys:String>
@@ -623,7 +623,7 @@ More information at https://playnite.link/cefstartup</sys:String>
     <sys:String x:Key="LOCScanFolder">Scan Folder…</sys:String>
     <sys:String x:Key="LOCDetectInstalled">Detect Installed</sys:String>
     <sys:String x:Key="LOCBrowse">Browse…</sys:String>
-    <sys:String x:Key="LOCOpenPlaynite">Open Playnite</sys:String>
+    <sys:String x:Key="LOCOpenPlaynite">Open BobbyGames</sys:String>
     <sys:String x:Key="LOCProfileSettings">Profile Settings</sys:String>
     <sys:String x:Key="LOCEmptyGameNameError">Game name cannot be empty.</sys:String>
     <sys:String x:Key="LOCEmptyTrackingFolderError">Game action tracking directory cannot be empty.</sys:String>
@@ -671,7 +671,7 @@ More information at https://playnite.link/cefstartup</sys:String>
     <sys:String x:Key="LOCNoGamesFound">No games found for specified search/filter criteria</sys:String>
     <sys:String x:Key="LOCNoItemsFound">No items found</sys:String>
     <sys:String x:Key="LOCBackToDesktopMode">Switch to Desktop Mode</sys:String>
-    <sys:String x:Key="LOCExitPlaynite">Exit Playnite</sys:String>
+    <sys:String x:Key="LOCExitPlaynite">Exit BobbyGames</sys:String>
     <sys:String x:Key="LOCLibraries">Libraries</sys:String>
     <sys:String x:Key="LOCUpdateAll">Update All</sys:String>
     <sys:String x:Key="LOCExtensionCreatedBy">Created By:</sys:String>

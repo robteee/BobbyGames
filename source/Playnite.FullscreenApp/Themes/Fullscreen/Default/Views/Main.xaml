@@ -36,6 +36,11 @@
                                     <ColumnDefinition Width="100" />
                                 </Grid.ColumnDefinitions>
 
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Center" Focusable="False">
+                                    <TextBlock Text="BOBBY" FontFamily="Segoe UI" FontWeight="Bold" FontSize="17" Foreground="{DynamicResource GlyphBrush}" HorizontalAlignment="Center"/>
+                                    <TextBlock Text="GAMES" FontFamily="Segoe UI" FontWeight="Bold" FontSize="17" Foreground="{DynamicResource TextBrush}" HorizontalAlignment="Center"/>
+                                </StackPanel>
+
                                 <FilterPresetSelector x:Name="PART_FilterPresetSelector" Grid.Column="1" Margin="0,0,50,0" />
 
                                 <ContentControl x:Name="PART_ElemBatteryStatus" Focusable="False" FontSize="42"

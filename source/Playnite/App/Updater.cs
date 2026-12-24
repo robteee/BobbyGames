@@ -35,9 +35,8 @@ namespace Playnite
         {
             get
             {
-                var latest = GetLatestVersion();
-                var current = CurrentVersion;
-                return latest > current;
+                // Never overwrite this fork with an upstream Playnite update.
+                return false;
             }
         }
 

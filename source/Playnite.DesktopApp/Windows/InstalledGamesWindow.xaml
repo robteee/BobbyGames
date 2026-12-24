@@ -60,6 +60,7 @@
                             </DataTemplate>
                         </GridViewColumn.CellTemplate>
                     </GridViewColumn>
+                    <GridViewColumn Header="Confidence" DisplayMemberBinding="{Binding Confidence}" Width="105"/>
                     <GridViewColumn Header="{DynamicResource LOCPathLabel}">
                         <GridViewColumn.CellTemplate>
                             <DataTemplate>
@@ -75,12 +76,13 @@
             <Button TabIndex="1" Name="ButtonBrowse" Content="{DynamicResource LOCBrowse}" DockPanel.Dock="Left"
                     Style="{StaticResource BottomButton}"
                     Command="{Binding SelectExecutableCommand}"/>
-            <Button TabIndex="2" Name="ButtonScan" Content="{DynamicResource LOCScanFolder}" DockPanel.Dock="Left"
+            <Button TabIndex="2" Name="ButtonScan" Content="Scan games…" DockPanel.Dock="Left"
                     Style="{StaticResource BottomButton}"
                     Command="{Binding ScanFolderCommand}"/>
             <Button TabIndex="3" Name="ButtonDetectInstalled" Content="{DynamicResource LOCDetectInstalled}" DockPanel.Dock="Left"
                     Style="{StaticResource BottomButton}"
                     Command="{Binding DetectInstalledCommand}"/>
+            <CheckBox Content="All executables (legacy)" Margin="8,0,0,0" IsChecked="{Binding LegacyFolderScan}" VerticalAlignment="Center" ToolTip="Check before scanning to list every executable, shortcut and batch file."/>
             <CheckBox Content="{DynamicResource LOCEmuScanHideImported}" Margin="10,0,0,0"
                       IsChecked="{Binding HideImported}" VerticalAlignment="Center" />
             <Button TabIndex="5" Name="ButtonCancel" Content="{DynamicResource LOCCancelLabel}" DockPanel.Dock="Right" IsCancel="True"

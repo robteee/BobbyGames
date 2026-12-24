@@ -26,7 +26,7 @@ namespace Playnite.DesktopApp.ViewModels
         {
             get
             {
-                return "Playnite " + Updater.CurrentVersion.ToString(2);
+                return "BobbyGames 0.1.0 (Playnite " + Updater.CurrentVersion.ToString(2) + ")";
             }
         }
 

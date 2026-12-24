@@ -1,4 +1,5 @@
 ﻿using Playnite;
+using BobbyGames;
 using Playnite.Database;
 using Playnite.SDK.Models;
 using Playnite.SDK;
@@ -35,6 +36,9 @@ namespace Playnite.DesktopApp.ViewModels
         public class ImportableProgram : SelectableItem<Program>
         {
             public static BitmapImage EmptyImage { get; set; }
+
+            public SmartGameCandidate SmartCandidate { get; set; }
+            public string Confidence => SmartCandidate?.Confidence ?? "Manual";
 
             public ProgramType Type
             {
@@ -213,6 +217,8 @@ namespace Playnite.DesktopApp.ViewModels
 
         private readonly object listSyncLock = new object();
         private readonly HashSet<string> importedExes;
+        private readonly IGameDatabaseMain database;
+        public bool LegacyFolderScan { get; set; }
         private static ILogger logger = LogManager.GetLogger();
         private IWindowFactory window;
         private IDialogsFactory dialogs;
@@ -263,6 +269,7 @@ namespace Playnite.DesktopApp.ViewModels
             this.window = window;
             this.dialogs = dialogs;
             this.settings = settings;
+            this.database = database;
             importedExes = database.GetImportedExeFiles();
             CollectionView = (ListCollectionView)CollectionViewSource.GetDefaultView(Programs);
             CollectionView.Filter = ListFilter;
@@ -303,7 +310,7 @@ namespace Playnite.DesktopApp.ViewModels
             SelectedGames = new List<GameMetadata>();
             foreach (var program in CollectionView.Cast<ImportableProgram>())
             {
-                if (!program.Import)
+                if (!program.Import || (program.SmartCandidate != null && LibrarySync.IsKnown(program.SmartCandidate, database.Games, (g, v) => g.ExpandVariables(v, true))))
                 {
                     continue;
                 }
@@ -350,6 +357,13 @@ namespace Playnite.DesktopApp.ViewModels
                     {
                         logger.Error(e, "Failed to convert bitmap to png.");
                     }
+                }
+
+                if (program.SmartCandidate != null)
+                {
+                    var smart = LibrarySync.CreateMetadata(program.SmartCandidate);
+                    smart.Icon = newGame.Icon;
+                    newGame = smart;
                 }
 
                 SelectedGames.Add(newGame);
@@ -454,16 +468,37 @@ namespace Playnite.DesktopApp.ViewModels
             {
                 try
                 {
-                    var executables = await Playnite.Common.Programs.GetExecutablesFromFolder(path, SearchOption.AllDirectories, settings.LnkImportMode, progArgs.CancelToken);
-                    if (executables != null)
+                    List<ImportableProgram> apps;
+                    if (LegacyFolderScan)
                     {
-                        var apps = executables.Select(a => new ImportableProgram(a, ProgramType.Win32)).OrderBy(a => a.Item.Name);
-                        progArgs.MainContext.Send(_ =>
-                        {
-                            Programs.Clear();
-                            Programs.AddRange(apps);
-                        }, null);
+                        var executables = await Playnite.Common.Programs.GetExecutablesFromFolder(path, SearchOption.AllDirectories, settings.LnkImportMode, progArgs.CancelToken);
+                        if (executables == null) return;
+                        apps = executables.Select(a => new ImportableProgram(a, ProgramType.Win32)).ToList();
                     }
+                    else
+                    {
+                        var result = await Task.Run(() => SmartGameScanner.Scan(path, progArgs.CancelToken));
+                        apps = result.Candidates.Select(c => new ImportableProgram(new Program
+                        {
+                            Name = c.Name, Path = c.Path, Icon = c.Path, WorkDir = Path.GetDirectoryName(c.Path),
+                            AppId = LibrarySync.CandidateId(c)
+                        }, ProgramType.Win32) { SmartCandidate = c, Import = c.Recommended }).ToList();
+                    }
+
+                    progArgs.MainContext.Send(_ =>
+                    {
+                        Programs.Clear();
+                        foreach (var app in apps.OrderBy(a => a.Item.Name))
+                        {
+                            if (app.SmartCandidate != null && LibrarySync.IsKnown(app.SmartCandidate, database.Games, (g, v) => g.ExpandVariables(v, true)))
+                                app.Import = false;
+                            Programs.Add(app);
+                        }
+                    }, null);
+                }
+                catch (OperationCanceledException)
+                {
+                    // User cancelled the smart folder scan. No database changes.
                 }
                 catch (Exception exc) when (!PlayniteEnvironment.ThrowAllErrors)
                 {
@@ -499,7 +534,8 @@ namespace Playnite.DesktopApp.ViewModels
             var program = (ImportableProgram)item;
             if (HideImported)
             {
-                return !importedExes.ContainsString(program.Item.Path + program.Item.Arguments ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+                return !importedExes.ContainsString(program.Item.Path + (program.Item.Arguments ?? string.Empty), StringComparison.OrdinalIgnoreCase) &&
+                    (program.SmartCandidate == null || !LibrarySync.IsKnown(program.SmartCandidate, database.Games, (g, v) => g.ExpandVariables(v, true)));
             }
 
             return true;

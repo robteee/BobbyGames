@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net462</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>BobbyScanner</AssemblyName>
+    <Version>0.1.0</Version>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <Reference Include="Playnite.SDK"><HintPath>$(PlayniteSDKPath)</HintPath><Private>false</Private></Reference>
+    <Reference Include="PresentationCore" />
+    <Reference Include="PresentationFramework" />
+    <Reference Include="WindowsBase" />
+    <Reference Include="System.Xaml" />
+    <Compile Include="../../source/Playnite/BobbyGames/SmartGameScanner.cs" Link="SmartGameScanner.cs" />
+    <Compile Include="../../source/Playnite/BobbyGames/LibrarySync.cs" Link="LibrarySync.cs" />
+  </ItemGroup>
+  <Target Name="RequirePlayniteSdk" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(PlayniteSDKPath)')" Text="Supply -p:PlayniteSDKPath=path/to/Playnite.SDK.dll from Playnite 10.67." />
+  </Target>
+</Project>

@@ -20,17 +20,17 @@
     <Color x:Key="TextColor">#f2f2f2</Color>
     <Color x:Key="TextColorDarker">#a3a3a3</Color>
     <Color x:Key="TextColorDark">#FF000000</Color>
-    <Color x:Key="MainColor">#2C3A67</Color>
-    <Color x:Key="MainColorDark">#0D1225</Color>
-    <Color x:Key="HoverColor">#247BA0</Color>
-    <Color x:Key="GlyphColor">#55CDFF</Color>
-    <Color x:Key="HighlightGlyphColor">#8855CDFF</Color>
-    <Color x:Key="PopupBackgroundColor">#171e26</Color>
-    <Color x:Key="PopupBorderColor">#3e6184</Color>
-    <Color x:Key="BackgroundToneColor">#2C3A67</Color>
-    <Color x:Key="GridItemBackgroundColor">#151e3d</Color>
-    <Color x:Key="PanelSeparatorColor">#662C3A67</Color>
-    <Color x:Key="WindowPanelSeparatorColor">#3355CDFF</Color>
+    <Color x:Key="MainColor">#203B38</Color>
+    <Color x:Key="MainColorDark">#0A1112</Color>
+    <Color x:Key="HoverColor">#267E6A</Color>
+    <Color x:Key="GlyphColor">#67E2C4</Color>
+    <Color x:Key="HighlightGlyphColor">#8867E2C4</Color>
+    <Color x:Key="PopupBackgroundColor">#101C1C</Color>
+    <Color x:Key="PopupBorderColor">#315752</Color>
+    <Color x:Key="BackgroundToneColor">#203B38</Color>
+    <Color x:Key="GridItemBackgroundColor">#142322</Color>
+    <Color x:Key="PanelSeparatorColor">#66203B38</Color>
+    <Color x:Key="WindowPanelSeparatorColor">#3367E2C4</Color>
     <Color x:Key="DataChangeNotifColor">#ffa500</Color>
 
     <SolidColorBrush x:Key="ControlBackgroundBrush" Color="Transparent" />
@@ -39,17 +39,17 @@
     <SolidColorBrush x:Key="TextBrushDark" Color="{DynamicResource TextColorDark}" />
     <SolidColorBrush x:Key="NormalBrush" Color="{DynamicResource MainColor}" />
     <SolidColorBrush x:Key="NormalBrushDark" Color="{DynamicResource MainColorDark}" />
-    <SolidColorBrush x:Key="NormalBorderBrush" Color="#5555CDFF" />
+    <SolidColorBrush x:Key="NormalBorderBrush" Color="#5567E2C4" />
     <SolidColorBrush x:Key="HoverBrush" Color="{DynamicResource HighlightGlyphColor}" />
     <SolidColorBrush x:Key="GlyphBrush" Color="{DynamicResource GlyphColor}" />
     <SolidColorBrush x:Key="HighlightGlyphBrush" Color="{DynamicResource HighlightGlyphColor}" />
     <SolidColorBrush x:Key="PopupBorderBrush" Color="{DynamicResource PopupBorderColor}" />
     <SolidColorBrush x:Key="TooltipBackgroundBrush" Color="{DynamicResource BackgroundToneColor}" />
-    <SolidColorBrush x:Key="ButtonBackgroundBrush" Color="#0a0e1e" />
+    <SolidColorBrush x:Key="ButtonBackgroundBrush" Color="#091112" />
     <SolidColorBrush x:Key="GridItemBackgroundBrush" Color="{DynamicResource GridItemBackgroundColor}" />
     <SolidColorBrush x:Key="PanelSeparatorBrush" Color="{DynamicResource PanelSeparatorColor}" />
     <SolidColorBrush x:Key="WindowPanelSeparatorBrush" Color="{DynamicResource WindowPanelSeparatorColor}" />
-    <SolidColorBrush x:Key="PopupBackgroundBrush" Color="#1f2847" />
+    <SolidColorBrush x:Key="PopupBackgroundBrush" Color="#172B29" />
     <SolidColorBrush x:Key="CheckBoxCheckMarkBkBrush" Color="{DynamicResource MainColorDark}" />
     <SolidColorBrush x:Key="DataChangeNotifBrush" Color="{DynamicResource DataChangeNotifColor}" />
 
@@ -60,12 +60,12 @@
     <SolidColorBrush x:Key="WarningBrush" Color="#ff6b6b" />
 
     <LinearGradientBrush x:Key="ExpanderBackgroundBrush" StartPoint="-0.1,0.5" EndPoint="1.2,1" >
-        <GradientStop Color="#FF2C3A67" Offset="0"/>
-        <GradientStop Color="#002C3A67" Offset="0.7"/>
+        <GradientStop Color="#FF203B38" Offset="0"/>
+        <GradientStop Color="#00203B38" Offset="0.7"/>
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="WindowBackgourndBrush" StartPoint="0.5,-0.2" EndPoint="0.4,1" >
-        <GradientStop Color="#202b4d" Offset="0"/>
+        <GradientStop Color="#172A28" Offset="0"/>
         <GradientStop Color="{DynamicResource MainColorDark}" Offset="0.4"/>
     </LinearGradientBrush>
 </ResourceDictionary>

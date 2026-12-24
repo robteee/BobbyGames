@@ -8,13 +8,13 @@
 
     <Color x:Key="BlackColor">#FF000000</Color>
     <Color x:Key="WhiteColor">#FFFFFFFF</Color>
-    <Color x:Key="GlyphColor">#FFEC6200</Color>
-    <Color x:Key="GlyphLightColor">#FFFFAA00</Color>
+    <Color x:Key="GlyphColor">#FF27B894</Color>
+    <Color x:Key="GlyphLightColor">#FF6AE3C5</Color>
     <Color x:Key="SelectionLightColor">#FF8D919D</Color>
     <Color x:Key="OverlayColor">#BB000000</Color>
     
-    <Color x:Key="ControlBackgroundColor">#FF2B354D</Color>
-    <Color x:Key="ControlBackgroundColorDark">#FF121830</Color>
+    <Color x:Key="ControlBackgroundColor">#FF172826</Color>
+    <Color x:Key="ControlBackgroundColorDark">#FF0B1516</Color>
 
     <Color x:Key="TextColor">#FFEBEBEB</Color>
     <Color x:Key="TextColorDark">#FF757575</Color>
@@ -44,24 +44,24 @@
 
     <RadialGradientBrush x:Key="MainBackgourndBrush" GradientOrigin="0.5,0.1" Center="0.5,0.2" RadiusX="0.5" RadiusY="0.7">
         <RadialGradientBrush.GradientStops>
-            <GradientStop Color="#FF091F51" Offset="0" />
-            <GradientStop Color="#FF0B1027" Offset="1.0" />
+            <GradientStop Color="#FF143330" Offset="0" />
+            <GradientStop Color="#FF060B0D" Offset="1.0" />
         </RadialGradientBrush.GradientStops>
     </RadialGradientBrush>
 
     <LinearGradientBrush x:Key="TopBarBackgroundBrush" StartPoint="-0.5,0.5" EndPoint="1,0.5" >
-        <GradientStop Color="#FF091F51" Offset="0"/>
-        <GradientStop Color="#AA0B1027" Offset="1.0"/>
+        <GradientStop Color="#FF143330" Offset="0"/>
+        <GradientStop Color="#AA060B0D" Offset="1.0"/>
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="BottomBarBackgroundBrush" StartPoint="-0.5,0.5" EndPoint="1.5,1" >
-        <GradientStop Color="#FF091F51" Offset="0"/>
-        <GradientStop Color="#AA0B1027" Offset="1.0"/>
+        <GradientStop Color="#FF143330" Offset="0"/>
+        <GradientStop Color="#AA060B0D" Offset="1.0"/>
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="OverlayMenuBackgroundBrush" StartPoint="0.5,0" EndPoint="0.5,1.5" >
-        <GradientStop Color="#FF091F51" Offset="0"/>
-        <GradientStop Color="#FF000623" Offset="1.0"/>
+        <GradientStop Color="#FF143330" Offset="0"/>
+        <GradientStop Color="#FF030708" Offset="1.0"/>
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="SelectionBrush" StartPoint="0.5,-0.5" EndPoint="1,1.5" >
@@ -70,8 +70,8 @@
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="GameDetailsBackgroundBrush" StartPoint="0.5,0" EndPoint="0.5,0.4" >
-        <GradientStop Color="#00091F51" Offset="0.0"/>
-        <GradientStop Color="#EE0B1027" Offset="0.8"/>
+        <GradientStop Color="#00143330" Offset="0.0"/>
+        <GradientStop Color="#EE060B0D" Offset="0.8"/>
     </LinearGradientBrush>
     
     <SolidColorBrush x:Key="WarningBrush" Color="#ff6b6b" />

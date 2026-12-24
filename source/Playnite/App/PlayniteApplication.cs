@@ -35,7 +35,7 @@ namespace Playnite
     public abstract class PlayniteApplication : ObservableObject, IPlayniteApplication
     {
         private ILogger logger = LogManager.GetLogger();
-        private const string instanceMuxet = "PlayniteInstaceMutex";
+        private const string instanceMuxet = "BobbyGamesInstanceMutex";
         private Mutex appMutex;
         public bool ResourcesReleased { get; private set; } = false;
         private PipeService pipeService;
