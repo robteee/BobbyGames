@@ -1,36 +1,35 @@
 # BobbyGames
-**Version 0.2.0 preview — part of the BobbyOs ecosystem.**
+**Version 0.3.0 preview — part of the BobbyOs ecosystem.**
 
-A Playnite 10.67 fork focused on controller-first gaming, smarter standalone game discovery and preserving the library features that already work.
+A Playnite 10.67 fork and portable launcher focused on controller-first gaming, accurate standalone game discovery and keeping your existing library history.
 
 ## Get started
-1. Download [BobbyGames-v0.2.0-Setup.exe](https://github.com/robteee/BobbyGames/releases/tag/v0.2.0) from the release Assets.
-2. Open the download, click **Install BobbyGames**, then **Open BobbyGames**.
-3. On first launch, choose or skip the optional store integrations. Next time, search Windows Start for **BobbyGames** or **BobbyGames Fullscreen**.
 
-**No PowerShell, ZIP extraction, manual theme/add-on installation, or File Explorer navigation.** The installer selects both themes, installs the smart scanner, and creates shortcuts. The official Playnite 10.67 engine downloads automatically and is SHA-256 verified. The install is isolated in your user profile; existing Playnite files are untouched.
+Download [BobbyGames-v0.3.0-Setup.exe](https://github.com/robteee/BobbyGames/releases/tag/v0.3.0) from release Assets. Open the download, choose the program directory and shortcuts, configure discovery sources, review and confirm. Click **Open BobbyGames**. Next time, use Windows Start or the optional desktop shortcut.
 
-See [setup guide](packaging/README.txt) for library import, playtime migration and Sunshine. The guide is also in the Rob Holdings Start menu.
+**No PowerShell, manual ZIP extraction, File Explorer navigation or separate theme/add-on setup.**
 
-### What changed
-- Smart scan: one best executable per game folder, confidence ranking, game-specific helper exclusion, cancellation, and manual review.
-- Optional auto-import on Playnite library updates for explicitly watched roots. Uncertain or unchecked entries remain unimported. Existing database entries and playtime are preserved.
-- Uninstalled BobbyGames-managed folders are marked unavailable, not removed. Incomplete or missing roots do not trigger removals.
-- Modern charcoal/mint desktop and OLED-oriented controller themes, fullscreen BobbyGames branding.
-- Native fork source also replaces the folder import default with the new scanner; legacy scan remains selectable. Separate default data folder and application identity, with upstream program auto-update disabled in the native fork.
-- Native Playnite game tracking, platform integrations, metadata, favorites, emulation, fullscreen and controller navigation retained.
+## v0.3 changes
 
-### On BobbyOs
-Run the installer and use the Start menu shortcuts. **Back up your original library before migrating history.** Never point two installations at the same writable database. Configure one Sunshine app named BobbyGames to open the fullscreen interface, using the detached launcher command in the setup guide.
+- Branded installer with editable destination, folder picker, dedicated source configuration step and review/confirmation.
+- In-place v0.2 upgrade detection, isolated optional read-only Playnite library copy, separate data path for fresh installations, Windows Installed apps registration and keep/remove-data uninstaller.
+- Strict installed-game evidence, helper exclusions, nested collection traversal, DX alternatives grouped, uncertain candidates require review. Generic installed-program UI redirected by the extension in the pinned 10.67 engine.
+- Separate installed, download/repack and shortcut sources; torrent references distinguished from downloaded game archives. No downloaded installers executed. Downloaded games remain uninstalled with no play action.
+- Shortcut-folder categories, duplicate checks, same-location reinstall and confirmed possible move/reinstall relinking; original playtime and game GUID preserved.
+- Desktop/fullscreen themes, native library integrations, controller navigation, playtime and emulation remain available through the official engine.
 
-### Build & test
-- Scanner test harness: `dotnet run --project bobbygames-tests/Scanner.Tests.csproj`
-- Add-on: `dotnet build addons/BobbyScanner/BobbyScanner.csproj -c Release -p:PlayniteSDKPath="C:\path\to\Playnite.SDK.dll"` (the official 10.67 SDK DLL)
-- Package payloads: `python packaging/package.py`
-- Installer: `dotnet build packaging/installer/BobbyGames.Setup.csproj -c Release` after packaging payloads. Copy the resulting WinExe to `BobbyGames-v0.2.0-Setup.exe`. The installer is unsigned; no signing certificate is configured.
-- Full WPF native build: Windows with Visual Studio 2026/.NET Framework 4.6.2 targeting pack, PowerShell 7 and upstream build prerequisites. See [original project instructions](README.Playnite.md). Licensed controller-font/audio resources are not supplied or recreated. The portable add-on route avoids rebuilding those dependencies.
+See [README.txt](packaging/README.txt) for full installation, upgrade, scanning, uninstall and Sunshine/Moonlight instructions.
 
-### Status and constraints
-Core scanner fixture tests pass; add-on compiles against the actual Playnite 10.67 SDK. The v0.2 Windows GUI installer builds against .NET Framework 4.6.2. The Windows runtime, database reconciliation, WPF theme rendering, installation and controller/Sunshine behavior still require a Windows smoke test. Heuristics need real-world tuning for game collections; no live filesystem watcher, automatic move matching, advanced analytics or fully rebuilt native engine yet. The branded BobbyGames.exe launcher calls the official portable engine.
+## Build and test (development only)
 
-Upstream source: [Playnite](https://github.com/JosefNemec/Playnite), tag 10.67, commit 167c9ca1ad416cbd1febb08fbcc3b3942a9d31a8. MIT license, copyright Josef Nemec. Original documentation and copyright notices retained; BobbyGames is an independent project, not an official Playnite release.
+- Scanner fixture tests: `dotnet run --project bobbygames-tests/Scanner.Tests.csproj`
+- Add-on: `dotnet build addons/BobbyScanner/BobbyScanner.csproj -c Release -p:PlayniteSDKPath=path/to/Playnite.SDK.dll` (official 10.67 SDK)
+- Payloads: `python packaging/package.py`
+- Installer: `dotnet build packaging/installer/BobbyGames.Setup.csproj -c Release` after packaging payloads. Copy the resulting Windows executable to `BobbyGames-v0.3.0-Setup.exe`.
+- Full native WPF fork: requires upstream Windows build resources; see [original documentation](README.Playnite.md). Licensed controller-font/audio resources are not supplied or reconstructed.
+
+## Preview limitations
+
+Installer and scanner compile against .NET Framework 4.6.2; scanner fixtures run on .NET 8. Windows runtime smoke tests (including upgrade/uninstall, library copy, theme and UI redirect, controller/Sunshine) remain pending. This is an unsigned launcher for the official portable engine, not a fully rebuilt independent native application. Some engine dialogs still say Playnite. Fully unified store/ROM onboarding and automatic standalone-game metadata enrichment remain follow-up work. The review queue is intentionally conservative and download/torrent records are never launched.
+
+Upstream: [Playnite](https://github.com/JosefNemec/Playnite), tag 10.67, commit 167c9ca1ad416cbd1febb08fbcc3b3942a9d31a8. MIT license, copyright Josef Nemec. Original documentation and copyright notices retained. BobbyGames is an independent project, not an official Playnite release.

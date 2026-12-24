@@ -5,7 +5,7 @@
     <AssemblyName>BobbyGames.Setup</AssemblyName>
     <RootNamespace>BobbyGames.Setup</RootNamespace>
     <LangVersion>latest</LangVersion>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
     <Product>BobbyGames</Product>
     <Company>Rob Holdings</Company>
     <Description>Rob Holdings - BobbyGames Setup</Description>
@@ -21,9 +21,9 @@
     <Reference Include="System.IO.Compression.FileSystem" />
     <Reference Include="System.Web.Extensions" />
     <Reference Include="Microsoft.CSharp" />
-    <EmbeddedResource Include="../../dist/BobbyGames-SmartScanner-0.2.0.pext" LogicalName="Scanner.zip" />
-    <EmbeddedResource Include="../../dist/BobbyGames-Desktop-0.2.0.pthm" LogicalName="Desktop.zip" />
-    <EmbeddedResource Include="../../dist/BobbyGames-Fullscreen-0.2.0.pthm" LogicalName="Fullscreen.zip" />
+    <EmbeddedResource Include="../../dist/BobbyGames-SmartScanner-0.3.0.pext" LogicalName="Scanner.zip" />
+    <EmbeddedResource Include="../../dist/BobbyGames-Desktop-0.3.0.pthm" LogicalName="Desktop.zip" />
+    <EmbeddedResource Include="../../dist/BobbyGames-Fullscreen-0.3.0.pthm" LogicalName="Fullscreen.zip" />
     <EmbeddedResource Include="../README.txt" LogicalName="README.txt" />
     <EmbeddedResource Include="../../LICENSE.md" LogicalName="LICENSE.md" />
   </ItemGroup>

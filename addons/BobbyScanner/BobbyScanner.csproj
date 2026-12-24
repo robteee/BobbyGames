@@ -3,7 +3,7 @@
     <TargetFramework>net462</TargetFramework>
     <LangVersion>latest</LangVersion>
     <AssemblyName>BobbyScanner</AssemblyName>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
     <PlatformTarget>AnyCPU</PlatformTarget>
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
   </PropertyGroup>
@@ -14,6 +14,7 @@
     <Reference Include="PresentationFramework" />
     <Reference Include="WindowsBase" />
     <Reference Include="System.Xaml" />
+    <Reference Include="Microsoft.CSharp" />
     <Compile Include="../../source/Playnite/BobbyGames/SmartGameScanner.cs" Link="SmartGameScanner.cs" />
     <Compile Include="../../source/Playnite/BobbyGames/LibrarySync.cs" Link="LibrarySync.cs" />
   </ItemGroup>

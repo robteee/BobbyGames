@@ -19,3 +19,18 @@
 - Windows smoke test pending: double-click installer, install, start desktop,
   confirm both themes, add a game, start fullscreen via Start and Moonlight,
   confirm playtime tracking, verify regular Playnite remains unchanged.
+
+# v0.3 preview
+- Scanner fixtures exercise game evidence, false positives, DX alternatives,
+  nested collections, download/torrent distinction, grouped multipart
+  archives, cancellation and offline/drive-root rejection.
+- Scanner and installer build against official SDK/.NET Framework 4.6.2.
+- In-place upgrade stages only BobbyGames payload files, not the game
+  database; original payload backed up during replacement and restored if
+  replacement fails. New installs separate data from program files.
+- Windows smoke test still REQUIRED: install to custom path, confirm data
+  path, compare original Playnite library before/after import, scan known
+  folders, verify legacy scanner buttons redirect, upgrade v0.2, check
+  Windows Installed apps, uninstall keep data/reinstall, uninstall remove
+  data, run fullscreen with Sunshine/Moonlight. No Windows runtime test
+  performed from the Linux build host.
