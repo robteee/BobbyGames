@@ -34,3 +34,16 @@
   Windows Installed apps, uninstall keep data/reinstall, uninstall remove
   data, run fullscreen with Sunshine/Moonlight. No Windows runtime test
   performed from the Linux build host.
+
+# v0.3.1 setup patch
+- Setup targets .NET Framework 4.6.2; unchanged v0.3.0 scanner/theme payloads.
+- Regression fixtures verify explicit mode validation, fresh/copy/keep review
+  differences, exact source paths and shortcut choices, duplicate-free
+  multi-folder selection.
+- Windows smoke test: open installer alongside v0.2; verify neither option
+  is silently chosen; select New installation, type/browse a new path, choose
+  Start fresh or Copy, test source multi-selection of Completed/In Progress/
+  Upcoming with Ctrl-click, check Review changes after Back, then cancel.
+  Test Upgrade separately (fixed existing folder, explicit Keep).
+- Actual Windows UI, install, upgrade, registry and uninstall runtime checks
+  remain pending; Linux fixtures validate selection logic and build only.

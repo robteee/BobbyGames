@@ -1,27 +1,29 @@
-ROB HOLDINGS / BOBBYGAMES v0.3.0
+ROB HOLDINGS / BOBBYGAMES v0.3.1
 ================================
 
 START HERE: INSTALL OR UPGRADE (Windows 10/11)
-1. Download BobbyGames-v0.3.0-Setup.exe from the GitHub release Assets.
+1. Download BobbyGames-v0.3.1-Setup.exe from the GitHub release Assets.
 2. Open the file directly from the browser's Downloads list (Ctrl+J).
-3. Choose an installation directory, then choose desktop and Start menu
-   shortcuts. An existing v0.2/v0.3 installation is detected and upgraded
-   in place; its library/settings are not replaced. Exit all Playnite /
-   BobbyGames processes before installing or upgrading.
-4. Optional for a fresh install: click Use detected Playnite library or
-   Browse to the library folder containing database.json. This copies the
-   library, playtime, favorites, categories, completion status and artwork;
-   it does not copy the other application's credentials or change its files.
-   You may need to reconnect platform extensions and emulators after import.
-   Leave blank for a fresh library, or to reuse retained BobbyGames data.
-5. On Discovery sources, add individual folders (one per line) under:
+3. Choose an installation mode. Upgrade existing explicitly retains its
+   library and settings in place. Choose New installation to edit or Browse
+   the destination and choose a different library. A new install requires a
+   separate new/empty folder; the previous installation and its data remain
+   intact. Windows registration and selected shortcuts point to the new one.
+   Exit all Playnite/BobbyGames processes before installing or upgrading.
+4. For a new installation, explicitly choose Start fresh (empty library and
+   new settings) or Copy an existing library (use a detected library or
+   Browse to the folder containing database.json). Only the chosen database
+   is copied; source files and application credentials are not modified.
+   Retained data is never silently reused. You can browse and copy its library.
+5. On Discovery sources, enter one folder per line or Add folders. Open a
+   parent folder and Ctrl/Shift-select multiple sibling folders at once:
      Installed game folders: C:\Games, D:\Games, etc.
-     Torrent downloads / repacks: your game download folders, NOT game installs.
-     Desktop shortcut folders: your organized game shortcut folders.
+     Game download/archive folders: NOT installed games; review only.
+     Desktop game shortcut folders: Completed, In Progress, Upcoming, etc.
    Do not select whole drives or folders overlapping the program/data folder.
-   You can skip sources and configure them later in BobbyGames.
-6. Review the exact PROGRAM folder, DATA folder, source counts, migration
-   and shortcut options. Click Install BobbyGames and confirm.
+   All sources are optional and can be configured later.
+6. Review the exact PROGRAM folder, DATA folder, every source path, explicit
+   library choice and shortcut options. Click Install BobbyGames and confirm.
 7. When setup finishes click Open BobbyGames. Complete or skip optional
    store integrations in the engine's desktop first-run wizard, then review
    your configured sources when prompted.
@@ -68,8 +70,10 @@ UNINSTALL / REINSTALL
 Windows Settings > Apps > Installed apps > BobbyGames > Uninstall.
 Choose YES to keep data (recommended), NO to remove data (second confirmation),
 or Cancel. External game folders and databases outside BobbyGames are not
-deleted. Fresh v0.3 installs have a separate user data directory, shown
-during setup. Kept data will be reused on reinstall. Upgraded v0.2 installs
+deleted. Fresh v0.3.1 installs have a unique separate user data directory,
+shown during setup. To restore kept library data, select Copy an existing
+library and browse to its library folder. New settings are generated.
+Upgraded v0.2 installs
 have a mixed portable layout: keeping data renames the entire installation
 to a clearly labeled Retained recovery folder instead of guessing which
 files to delete. You can later import its library folder into a new install.

@@ -6,6 +6,7 @@
     <Nullable>disable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../packaging/installer/InstallOptions.cs" Link="InstallOptions.cs" />
     <Compile Include="../source/Playnite/BobbyGames/SmartGameScanner.cs" Link="SmartGameScanner.cs" />
   </ItemGroup>
 </Project>

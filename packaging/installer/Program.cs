@@ -46,17 +46,9 @@ namespace BobbyGames.Setup
         }
     }
 
-    internal sealed class InstallOptions
-    {
-        internal string Root;
-        internal bool DesktopShortcut=true,StartShortcuts=true;
-        internal string ImportLibrary;
-        internal string[] Sources=new string[0];
-    }
-
     internal static class Installer
     {
-        internal const string Version="0.3.0";
+        internal const string Version="0.3.1";
         internal const string Marker="BobbyGames.install";
         private const string DataLink="BobbyGames.data";
         private const string DataMarker="BobbyGames.data-owned";
@@ -67,10 +59,23 @@ namespace BobbyGames.Setup
         private const string ThemeSuffix="_0a873d01-06f5-4558-b125-57c0c1a8efa0";
         internal static string DefaultRoot=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Rob Holdings","BobbyGames");
         internal static string ExternalData=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Rob Holdings","BobbyGames Data");
+        internal static string InstanceDataBase=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Rob Holdings","BobbyGames Data Instances");
+        internal static string NewDataRoot()=>Path.Combine(InstanceDataBase,Guid.NewGuid().ToString("N"));
+        private static bool IsInstanceData(string path)
+        {
+            try { return Same(Path.GetDirectoryName(Full(path)),InstanceDataBase)&&Guid.TryParseExact(Path.GetFileName(Full(path)),"N",out _); } catch { return false; }
+        }
+        private static bool OwnedExternalData(string path)=>Same(path,ExternalData)||IsInstanceData(path);
         private static string Full(string path)=>Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar);
         private static bool Same(string a,string b)=>string.Equals(Full(a),Full(b),StringComparison.OrdinalIgnoreCase);
         private static bool Inside(string path,string parent)=>Same(path,parent)||Full(path).StartsWith(Full(parent)+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase);
         private static bool IsReparse(string path)=> (File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0;
+
+        private static bool HasLinkedAncestor(string path)
+        {
+            for(var dir=new DirectoryInfo(path);dir!=null;dir=dir.Parent)if(dir.Exists&&IsReparse(dir.FullName))return true;
+            return false;
+        }
 
         internal static bool IsInstalled(string root)
         {
@@ -95,13 +100,12 @@ namespace BobbyGames.Setup
             var marker=Path.Combine(root,DataLink);
             if(!File.Exists(marker)||File.ReadAllText(marker).Trim()==".")return Full(root); // v0.2 portable layout.
             var path=File.ReadAllText(marker).Trim();
-            if(!Same(path,ExternalData)||!File.Exists(Path.Combine(path,DataMarker)))throw new IOException("The BobbyGames data folder marker is invalid. No files were changed.");
-            return ExternalData;
+            if(!OwnedExternalData(path)||!File.Exists(Path.Combine(path,DataMarker))||HasLinkedAncestor(path))throw new IOException("The BobbyGames data folder marker is invalid. No files were changed.");
+            return Full(path);
         }
-        internal static string PreviewDataRoot(string root)=>IsInstalled(root)?DataRoot(root):ExternalData;
-        internal static string DetectLibrary()
+        internal static string DetectLibrary()=>DetectLibraryAt(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"Playnite"));
+        internal static string DetectLibraryAt(string appdata)
         {
-            var appdata=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"Playnite");
             var path=Path.Combine(appdata,"library");
             try
             {
@@ -124,10 +128,8 @@ namespace BobbyGames.Setup
             if(string.IsNullOrWhiteSpace(value)||!Path.IsPathRooted(value))throw new ArgumentException("Choose an absolute installation folder.");
             var root=Full(value);
             if(root.StartsWith(@"\\",StringComparison.Ordinal)||Same(root,Path.GetPathRoot(root)))throw new ArgumentException("Choose a dedicated local subfolder, not a drive root or network share.");
-            var registered=ExistingRoot();
-            if(registered!=null&&!Same(root,registered))throw new IOException("BobbyGames is already installed at "+registered+". Upgrade that folder in place to preserve its library.");
             // Prevent overwriting a system directory, data directory, profile root or another existing nonempty location.
-            foreach(var reserved in new[]{Environment.GetFolderPath(Environment.SpecialFolder.Windows), ExternalData})
+            foreach(var reserved in new[]{Environment.GetFolderPath(Environment.SpecialFolder.Windows), ExternalData, InstanceDataBase})
                 if(!string.IsNullOrWhiteSpace(reserved)&&(Inside(root,reserved)||Inside(reserved,root)))throw new IOException("Choose a dedicated program folder outside Windows and BobbyGames data.");
             if(Directory.Exists(root))
             {
@@ -144,6 +146,46 @@ namespace BobbyGames.Setup
                 if(System.Version.TryParse(text,out var old)&&old>new System.Version(Version))throw new IOException("This setup is older than the installed version. Downgrades are blocked.");
             }
             return root;
+        }
+        internal static InstallOptions ValidateOptions(InstallOptions options)
+        {
+            options.ValidateSelection();
+            options.Root=ValidateRoot(options.Root);
+            var current=ExistingRoot();
+            // Recheck the installation detected by the wizard; do not silently change modes.
+            if((current==null)!=(options.PreviousRoot==null)||current!=null&&!Same(current,options.PreviousRoot))
+                throw new IOException("The existing installation changed. Reopen setup before continuing.");
+            if(options.Mode==InstallMode.Upgrade)
+            {
+                if(current==null||!Same(options.Root,current)||!IsInstalled(options.Root))throw new IOException("Choose the detected BobbyGames folder for an in-place upgrade.");
+                if(options.LibraryMode!=LibraryMode.Keep||!string.IsNullOrEmpty(options.ImportLibrary))throw new IOException("An in-place upgrade keeps the BobbyGames library. Choose New installation to start fresh or copy a different library.");
+                options.Data=DataRoot(options.Root);
+            }
+            else if(options.Mode==InstallMode.New)
+            {
+                if(IsInstalled(options.Root)||current!=null&&(Inside(options.Root,current)||Inside(current,options.Root)))
+                    throw new IOException("Choose a new or empty folder separate from the existing BobbyGames installation. The previous installation is kept untouched.");
+                if(!IsInstanceData(options.Data)||Directory.Exists(options.Data)||File.Exists(options.Data))throw new IOException("The new data folder is not unused. Restart setup to generate a fresh data folder.");
+                for(var dir=new DirectoryInfo(options.Data).Parent;dir!=null;dir=dir.Parent)
+                    if(dir.Exists&&IsReparse(dir.FullName))throw new IOException("The new data path contains a junction or symbolic link.");
+                if(options.LibraryMode==LibraryMode.Copy)
+                {
+                    if(string.IsNullOrWhiteSpace(options.ImportLibrary)||!Path.IsPathRooted(options.ImportLibrary)||!File.Exists(Path.Combine(options.ImportLibrary,"database.json")))
+                        throw new IOException("Choose a Playnite library folder containing database.json, or select Start fresh.");
+                    options.ImportLibrary=Full(options.ImportLibrary);
+                    if(Inside(options.ImportLibrary,options.Root)||Inside(options.Root,options.ImportLibrary)||Inside(options.ImportLibrary,options.Data)||Inside(options.Data,options.ImportLibrary))
+                        throw new IOException("Choose a source library separate from the destination.");
+                }
+                else if(options.LibraryMode!=LibraryMode.Fresh||!string.IsNullOrEmpty(options.ImportLibrary))throw new IOException("Select Start fresh or Copy a library.");
+            }
+            else throw new IOException("Choose an installation mode.");
+            foreach(var line in options.Sources)
+            {
+                var source=line.Substring(2);
+                if(Inside(source,options.Root)||Inside(options.Root,source)||Inside(source,options.Data)||Inside(options.Data,source))
+                    throw new IOException("Discovery source overlaps the BobbyGames program or data folder: "+source);
+            }
+            return options;
         }
         internal static string[] ReadSources(string data)
         {
@@ -177,8 +219,9 @@ namespace BobbyGames.Setup
 
         internal static async Task InstallAsync(InstallOptions options,Action<string,int> progress)
         {
-            var root=ValidateRoot(options.Root);var upgrade=IsInstalled(root);
-            var data=PreviewDataRoot(root);
+            ValidateOptions(options);
+            var root=options.Root;var upgrade=options.Mode==InstallMode.Upgrade;
+            var data=options.Data;
             options.Sources=ValidateSources(options.Sources);
             foreach(var line in options.Sources)
             {
@@ -258,8 +301,8 @@ namespace BobbyGames.Setup
                     });
                 }
                 progress("Registering Windows uninstall and shortcuts…",96);
+                CreateShortcuts(root,options.StartShortcuts,options.DesktopShortcut,options.PreviousRoot);
                 Register(root,options);
-                CreateShortcuts(root,options.StartShortcuts,options.DesktopShortcut);
                 progress("BobbyGames is installed.",100);
             }
             finally
@@ -270,11 +313,9 @@ namespace BobbyGames.Setup
 
         private static void PrepareData(string data,InstallOptions options)
         {
-            var exists=Directory.Exists(data);
-            if(exists&&(IsReparse(data)||!File.Exists(Path.Combine(data,DataMarker))))
-                throw new IOException("Data folder already exists without BobbyGames ownership marker. Setup will not modify it.");
+            if(Directory.Exists(data)||File.Exists(data))throw new IOException("The new data folder is no longer unused. Setup will not reuse it.");
             Directory.CreateDirectory(data);
-            if(!exists)File.WriteAllText(Path.Combine(data,DataMarker),"Rob Holdings / BobbyGames user data");
+            File.WriteAllText(Path.Combine(data,DataMarker),"Rob Holdings / BobbyGames user data");
             var config=Path.Combine(data,"config.json");
             if(!File.Exists(config))
             {
@@ -455,25 +496,29 @@ namespace BobbyGames.Setup
         }
         private static string StartFolder=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"Rob Holdings");
         private static string DesktopLink=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"BobbyGames.lnk");
-        private static void CreateShortcuts(string root,bool start,bool desktop)
+        private static void CreateShortcuts(string root,bool start,bool desktop,string previousRoot)
         {
             var launcher=Path.Combine(root,"BobbyGames.exe");
             if(start)
             {
                 Directory.CreateDirectory(StartFolder);
-                Shortcut(Path.Combine(StartFolder,"BobbyGames.lnk"),launcher,"--desktop",launcher);
-                Shortcut(Path.Combine(StartFolder,"BobbyGames Fullscreen.lnk"),launcher,"--fullscreen",launcher);
-                Shortcut(Path.Combine(StartFolder,"BobbyGames Setup Guide.lnk"),Path.Combine(root,"BobbyGames-README.txt"),"",launcher);
+                Shortcut(Path.Combine(StartFolder,"BobbyGames.lnk"),launcher,"--desktop",launcher,previousRoot);
+                Shortcut(Path.Combine(StartFolder,"BobbyGames Fullscreen.lnk"),launcher,"--fullscreen",launcher,previousRoot);
+                Shortcut(Path.Combine(StartFolder,"BobbyGames Setup Guide.lnk"),Path.Combine(root,"BobbyGames-README.txt"),"",launcher,previousRoot);
             }
-            else RemoveShortcuts(root,true,false);
-            if(desktop)Shortcut(DesktopLink,launcher,"--desktop",launcher);else RemoveShortcuts(root,false,true);
+            else { RemoveShortcuts(root,true,false);if(previousRoot!=null)RemoveShortcuts(previousRoot,true,false); }
+            if(desktop)Shortcut(DesktopLink,launcher,"--desktop",launcher,previousRoot);else { RemoveShortcuts(root,false,true);if(previousRoot!=null)RemoveShortcuts(previousRoot,false,true); }
         }
-        private static void Shortcut(string path,string target,string args,string launcher)
+        private static void Shortcut(string path,string target,string args,string launcher,string previousRoot)
         {
             var type=Type.GetTypeFromProgID("WScript.Shell");if(type==null)throw new InvalidOperationException("Windows shortcut service unavailable.");
             dynamic shell=Activator.CreateInstance(type);
             dynamic link=shell.CreateShortcut(path);
-            if(File.Exists(path)&&!string.Equals((string)link.TargetPath,target,StringComparison.OrdinalIgnoreCase))throw new IOException("An unrelated shortcut already uses "+path+". It was not overwritten.");
+            if(File.Exists(path)&&!string.Equals((string)link.TargetPath,target,StringComparison.OrdinalIgnoreCase))
+            {
+                var former=previousRoot!=null&&IsInstalled(previousRoot)&&string.Equals((string)link.TargetPath,Path.Combine(previousRoot,Path.GetFileName(target)),StringComparison.OrdinalIgnoreCase);
+                if(!former)throw new IOException("An unrelated shortcut already uses "+path+". It was not overwritten.");
+            }
             link.TargetPath=target;link.Arguments=args;link.WorkingDirectory=Path.GetDirectoryName(target);link.IconLocation=launcher+",0";link.Description="Rob Holdings / BobbyGames";link.Save();
         }
         private static void RemoveShortcuts(string root,bool start,bool desktop)
@@ -521,6 +566,7 @@ namespace BobbyGames.Setup
         internal static void BeginUninstall(string root)
         {
             RequireClosed();root=ValidateRoot(root);
+            if(RegisteredRoot()==null||!Same(RegisteredRoot(),root))throw new IOException("Only the currently registered BobbyGames installation can be uninstalled using this wizard. The previous installation is retained separately.");
             var data=DataRoot(root);
             var choice=MessageBox.Show("Uninstall BobbyGames from:\n"+root+"\n\nYour library location:\n"+data+
                 "\n\nYes: uninstall program folder and KEEP library/playtime (recommended).\nNo: uninstall and REMOVE BobbyGames data.\nCancel: do nothing.",
@@ -554,7 +600,7 @@ namespace BobbyGames.Setup
                 else
                 {
                     DeleteTree(root);
-                    if(removeData&&!Same(data,root)&&Same(data,ExternalData)&&File.Exists(Path.Combine(data,DataMarker)))DeleteTree(data);
+                    if(removeData&&!Same(data,root)&&OwnedExternalData(data)&&File.Exists(Path.Combine(data,DataMarker)))DeleteTree(data);
                     if(!removeData)retained=data;
                 }
                 RemoveShortcuts(root,true,true);
@@ -579,117 +625,161 @@ namespace BobbyGames.Setup
 
     internal sealed class SetupForm:Form
     {
-        private readonly TextBox destination,import;
+        private readonly TextBox destination,import,review;
         private readonly CheckBox start,desktop;
+        private readonly RadioButton upgrade,newInstall,fresh,copy;
+        private readonly Button browse,browseImport,useDetected,useExisting,next,back,open,fullscreen;
+        private readonly Label status,modeHint,libraryHint;
         private readonly Dictionary<string,TextBox> sources=new Dictionary<string,TextBox>();
-        private readonly Label status,review;
         private readonly ProgressBar progress;
-        private readonly Button next,back,open,fullscreen;
         private readonly TabControl pages;
-        private bool working,complete;
-        private string installedRoot;
+        private readonly string existing,detected,existingLibrary,newData;
+        private string newRoot,installedRoot;
+        private bool working,complete,updating;
         private static readonly Color Mint=Color.FromArgb(117,240,189),Dark=Color.FromArgb(23,34,41);
         internal SetupForm()
         {
-            Text="Rob Holdings | BobbyGames Setup v0.3";
+            Text="Rob Holdings | BobbyGames Setup v"+Installer.Version;
             Icon=Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
-            StartPosition=FormStartPosition.CenterScreen; AutoScaleMode=AutoScaleMode.Dpi;ClientSize=new Size(720,682);
+            StartPosition=FormStartPosition.CenterScreen;AutoScaleMode=AutoScaleMode.Dpi;ClientSize=new Size(760,730);
             FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=false;BackColor=Dark;ForeColor=Color.WhiteSmoke;Font=new Font("Segoe UI",10);
-            LabelAt(this,"ROB HOLDINGS  /  BOBBYOS",24,17,650,23,10,Mint);
-            LabelAt(this,"BobbyGames v0.3",22,46,680,47,26,Color.White);
-            pages=new TabControl{Location=new Point(24,105),Size=new Size(672,470)};Controls.Add(pages);
+            LabelAt(this,"ROB HOLDINGS  /  BOBBYOS",24,17,690,23,10,Mint);
+            LabelAt(this,"BobbyGames v"+Installer.Version,22,46,710,47,26,Color.White);
+            pages=new TabControl{Location=new Point(24,105),Size=new Size(712,518)};Controls.Add(pages);
             TabPage location=Page("1. Location"),discovery=Page("2. Discovery sources"),confirm=Page("3. Review");
-            var existing=Installer.ExistingRoot();
-            LabelAt(location,existing!=null?"Existing installation detected. Upgrade in place; library and config remain unchanged.":"Choose a dedicated folder for the game launcher.",16,16,620,45,11,Color.Black);
-            LabelAt(location,"Installation folder",16,66,620,24,10,Color.Black);
-            destination=TextAt(location,existing??Installer.DefaultRoot,16,94,520);
-            var browse=ButtonAt(location,"Browse…",544,93,100,30,false);browse.Click+=(_,__)=>Browse(destination,false);
-            if(existing!=null){destination.ReadOnly=true;browse.Enabled=false;}
-            LabelAt(location,"Fresh installations store library data separately in your user profile. Existing v0.2 installs keep their portable library in place.",16,130,625,52,10,Color.DimGray);
-            desktop=CheckAt(location,"Create desktop shortcut",16,192,Installer.ShortcutDefault("DesktopShortcut",true));
-            start=CheckAt(location,"Create Start menu shortcuts",16,224,Installer.ShortcutDefault("StartShortcuts",true));
-            LabelAt(location,"Optional: copy your existing Playnite library",16,276,620,25,11,Color.Black);
-            import=TextAt(location,"",16,308,520);var browseImport=ButtonAt(location,"Browse…",544,307,100,30,false);
-            browseImport.Click+=(_,__)=>Browse(import,false);
-            var detected=Installer.DetectLibrary();var useDetected=ButtonAt(location,"Use detected Playnite library",16,347,270,32,false);
-            useDetected.Enabled=existing==null&&!File.Exists(Path.Combine(Installer.ExternalData,"config.json"))&&!string.IsNullOrWhiteSpace(detected);useDetected.Click+=(_,__)=>import.Text=detected;
-            var clear=ButtonAt(location,"Start fresh",296,347,120,32,false);clear.Click+=(_,__)=>import.Text="";
-            import.Enabled=browseImport.Enabled=clear.Enabled=existing==null&&!File.Exists(Path.Combine(Installer.ExternalData,"config.json"));
-            LabelAt(location,existing==null&&File.Exists(Path.Combine(Installer.ExternalData,"config.json"))?"Retained BobbyGames data detected. Setup will reuse it, not replace it.":"Leave blank to start fresh. Only the selected database is copied; your original is not modified.",16,382,625,38,9,Color.DimGray);
-            var pref=Installer.ReadSources(existing==null?Installer.ExternalData:Installer.DataRoot(existing));
+            existing=Installer.ExistingRoot();detected=Installer.DetectLibrary();newData=Installer.NewDataRoot();
+            existingLibrary=Installer.DetectLibraryAt(existing==null?Installer.ExternalData:Installer.DataRoot(existing));
+            newRoot=existing==null?Installer.DefaultRoot:existing+"-New";
+            if(existing!=null)for(int i=2;Directory.Exists(newRoot)||File.Exists(newRoot);i++)newRoot=existing+"-New-"+i;
+            LabelAt(location,existing==null?"No BobbyGames installation detected.":"Existing BobbyGames installation detected. Choose how to proceed.",16,10,668,26,11,Color.Black);
+            // Separate panels keep the two radio groups independent.
+            var modes=new Panel{Location=new Point(14,39),Size=new Size(672,60)};location.Controls.Add(modes);
+            upgrade=RadioAt(modes,"Upgrade existing — keep library and settings",2,0,660);upgrade.Enabled=existing!=null;
+            newInstall=RadioAt(modes,"New installation — choose folder and library",2,29,660);
+            modeHint=LabelAt(location,"",16,101,668,43,9,Color.DimGray);
+            LabelAt(location,"Installation folder",16,145,668,23,10,Color.Black);
+            destination=TextAt(location,newRoot,16,172,558);
+            browse=ButtonAt(location,"Browse…",582,171,102,30,false);browse.Click+=(_,__)=>BrowseSingle(destination,false);
+            desktop=CheckAt(location,"Create desktop shortcut",16,210,325,Installer.ShortcutDefault("DesktopShortcut",true));
+            start=CheckAt(location,"Create Start menu shortcuts",348,210,335,Installer.ShortcutDefault("StartShortcuts",true));
+            LabelAt(location,"Library for a new installation",16,251,668,25,11,Color.Black);
+            var libs=new Panel{Location=new Point(14,279),Size=new Size(672,32)};location.Controls.Add(libs);
+            fresh=RadioAt(libs,"Start fresh (empty library)",2,1,315);copy=RadioAt(libs,"Copy an existing library",330,1,330);fresh.Checked=true;
+            import=TextAt(location,"",16,320,558);
+            browseImport=ButtonAt(location,"Browse…",582,319,102,30,false);browseImport.Click+=(_,__)=>{if(BrowseSingle(import,true))copy.Checked=true;};
+            useDetected=ButtonAt(location,"Use detected Playnite library",16,359,275,32,false);useDetected.Click+=(_,__)=>{import.Text=detected;copy.Checked=true;};
+            useExisting=ButtonAt(location,existing==null?"Use retained BobbyGames library":"Use existing BobbyGames library",301,359,383,32,false);useExisting.Click+=(_,__)=>{import.Text=existingLibrary;copy.Checked=true;};
+            libraryHint=LabelAt(location,"",16,399,668,70,9,Color.DimGray);
+            upgrade.CheckedChanged+=(_,__)=>ModeChanged();newInstall.CheckedChanged+=(_,__)=>ModeChanged();
+            fresh.CheckedChanged+=(_,__)=>UpdateLibrary();copy.CheckedChanged+=(_,__)=>UpdateLibrary();
+            import.TextChanged+=(_,__)=>{if(!updating&&!upgrade.Checked&&!string.IsNullOrWhiteSpace(import.Text))copy.Checked=true;};
+            destination.TextChanged+=(_,__)=>{if(!updating&&!upgrade.Checked){newRoot=destination.Text;if(!newInstall.Checked)newInstall.Checked=true;}};
+            var pref=existing==null?new string[0]:Installer.ReadSources(Installer.DataRoot(existing));
             int y=10;
-            foreach(var item in new[]{new[]{"I","Installed game folders","C:\\Games, D:\\Games… (one folder per line)"},new[]{"D","Torrent downloads / repacks","Archives, setup folders and torrent references; review only"},new[]{"S","Desktop game shortcut folders","Import matching categories; unknown targets require review"}})
+            foreach(var item in new[]{new[]{"I","Installed game folders",@"Game install locations (e.g. C:\Games or D:\Games). Looks for evidence of playable games, not every EXE."},new[]{"D","Game download / archive folders",@"Installer archives and torrent references only. Not playable until linked to an installed game."},new[]{"S","Desktop game shortcut folders",@"Select folders such as Completed, In Progress and Upcoming together. Folder names become matching game categories."}})
             {
-                LabelAt(discovery,item[1],16,y,625,23,11,Color.Black);
-                var values=pref.Where(x=>x.StartsWith(item[0]+"|",StringComparison.Ordinal)).Select(x=>x.Substring(2));
-                var box=new TextBox{Location=new Point(16,y+27),Size=new Size(520,70),Multiline=true,ScrollBars=ScrollBars.Vertical,Text=string.Join(Environment.NewLine,values)}; discovery.Controls.Add(box);sources[item[0]]=box;
-                var add=ButtonAt(discovery,"Add folder…",544,y+27,100,32,false);add.Click+=(_,__)=>Browse(box,true);
-                LabelAt(discovery,item[2],16,y+99,625,23,9,Color.DimGray);
-                y+=128;
+                var kind=item[0];LabelAt(discovery,item[1],16,y,670,23,11,Color.Black);
+                var values=pref.Where(x=>x.StartsWith(kind+"|",StringComparison.Ordinal)).Select(x=>x.Substring(2));
+                var box=new TextBox{Location=new Point(16,y+27),Size=new Size(545,69),Multiline=true,ScrollBars=ScrollBars.Vertical,Text=string.Join(Environment.NewLine,values)};discovery.Controls.Add(box);sources[kind]=box;
+                var add=ButtonAt(discovery,"Add folders…",569,y+27,115,33,false);add.Click+=(_,__)=>BrowseMultiple(box,kind);
+                LabelAt(discovery,item[2],16,y+99,668,39,9,Color.DimGray);y+=143;
             }
-            LabelAt(discovery,"Store/ROM integrations remain available in BobbyGames after setup. You can change sources later from Extensions > BobbyGames.",16,395,626,35,9,Color.DimGray);
-            review=LabelAt(confirm,"",16,16,625,370,11,Color.Black); review.AutoEllipsis=false;
-            LabelAt(confirm,"No other Playnite installation or game files will be modified.",16,380,625,34,10,Color.DimGray);
-            status=LabelAt(this,"Choose installation options, then review before installing.",24,583,672,30,10,Color.Gainsboro);
-            progress=new ProgressBar{Location=new Point(24,617),Size=new Size(672,13)};Controls.Add(progress);
-            back=ButtonAt(this,"Back",24,644,130,32,false);back.Click+=(_,__)=>{if(pages.SelectedIndex>0)pages.SelectedIndex--;};
-            next=ButtonAt(this,"Next",502,644,194,32,true);next.Click+=async(_,__)=>await Next();
-            open=ButtonAt(this,"Open BobbyGames",24,644,253,32,true);open.Visible=false;open.Click+=(_,__)=>Open(false);
-            fullscreen=ButtonAt(this,"Open fullscreen",286,644,250,32,false);fullscreen.Visible=false;fullscreen.Click+=(_,__)=>Open(true);
+            LabelAt(discovery,"One path per line; paste paths or Ctrl/Shift-select multiple folders. All sources are optional. Store/ROM integrations are configured later in BobbyGames.",16,442,668,42,9,Color.DimGray);
+            review=new TextBox{Location=new Point(16,14),Size=new Size(668,445),Multiline=true,ReadOnly=true,ScrollBars=ScrollBars.Both,WordWrap=true,BackColor=Color.White,ForeColor=Color.Black,Font=new Font("Segoe UI",10)};confirm.Controls.Add(review);
+            LabelAt(confirm,"Check every selection above. Go Back to change anything before installing.",16,462,668,24,9,Color.DimGray);
+            status=LabelAt(this,"Choose installation options, then review before installing.",24,632,712,30,10,Color.Gainsboro);
+            progress=new ProgressBar{Location=new Point(24,665),Size=new Size(712,13)};Controls.Add(progress);
+            back=ButtonAt(this,"Back",24,691,130,32,false);back.Click+=(_,__)=>{if(pages.SelectedIndex>0)pages.SelectedIndex--;};
+            next=ButtonAt(this,"Next",542,691,194,32,true);next.Click+=async(_,__)=>await Next();
+            open=ButtonAt(this,"Open BobbyGames",24,691,253,32,true);open.Visible=false;open.Click+=(_,__)=>Open(false);
+            fullscreen=ButtonAt(this,"Open fullscreen",286,691,250,32,false);fullscreen.Visible=false;fullscreen.Click+=(_,__)=>Open(true);
             pages.SelectedIndexChanged+=(_,__)=>UpdatePage();
             FormClosing+=(_,e)=>{if(working)e.Cancel=true;};
-            UpdatePage();
+            if(existing==null)newInstall.Checked=true; // no ambiguity when no installation exists; otherwise require choice
+            ModeChanged();UpdatePage();
         }
         private TabPage Page(string title){var p=new TabPage(title){BackColor=Color.White};pages.TabPages.Add(p);return p;}
         private Label LabelAt(Control parent,string text,int x,int y,int w,int h,float size,Color color)
         {var l=new Label{Location=new Point(x,y),Size=new Size(w,h),Text=text,ForeColor=color,Font=new Font("Segoe UI",size)};parent.Controls.Add(l);return l;}
         private TextBox TextAt(Control parent,string text,int x,int y,int w)
         {var t=new TextBox{Location=new Point(x,y),Size=new Size(w,28),Text=text};parent.Controls.Add(t);return t;}
-        private CheckBox CheckAt(Control parent,string text,int x,int y,bool ck)
-        {var c=new CheckBox{Location=new Point(x,y),Size=new Size(620,28),Text=text,Checked=ck,ForeColor=Color.Black};parent.Controls.Add(c);return c;}
+        private CheckBox CheckAt(Control parent,string text,int x,int y,int w,bool ck)
+        {var c=new CheckBox{Location=new Point(x,y),Size=new Size(w,28),Text=text,Checked=ck,ForeColor=Color.Black};parent.Controls.Add(c);return c;}
+        private RadioButton RadioAt(Control parent,string title,int x,int y,int w)
+        {var r=new RadioButton{Location=new Point(x,y),Size=new Size(w,28),Text=title,ForeColor=Color.Black};parent.Controls.Add(r);return r;}
         private Button ButtonAt(Control parent,string text,int x,int y,int w,int h,bool primary)
         {var b=new Button{Text=text,Location=new Point(x,y),Size=new Size(w,h),BackColor=primary?Mint:Color.FromArgb(231,235,237),ForeColor=Dark,FlatStyle=FlatStyle.Flat};b.FlatAppearance.BorderSize=0;parent.Controls.Add(b);return b;}
-        private void Browse(TextBox box,bool append)
-        {using(var dlg=new FolderBrowserDialog{Description=append?"Choose a discovery folder":"Choose a folder",ShowNewFolderButton=!append})
-            if(dlg.ShowDialog(this)==DialogResult.OK)box.Text=append&&box.Text.Length>0?box.Text+Environment.NewLine+dlg.SelectedPath:dlg.SelectedPath;}
-        private InstallOptions Options()
+        private void ModeChanged()
         {
-            var root=Installer.ValidateRoot(destination.Text.Trim());
-            var lines=sources.SelectMany(pair=>pair.Value.Text.Split(new[]{'\r','\n'},StringSplitOptions.RemoveEmptyEntries).Select(p=>pair.Key+"|"+p.Trim()));
-            return new InstallOptions{Root=root,StartShortcuts=start.Checked,DesktopShortcut=desktop.Checked,ImportLibrary=import.Text.Trim(),Sources=Installer.ValidateSources(lines)};
+            if(updating)return;
+            updating=true;
+            try
+            {
+                var upgrading=upgrade.Checked;
+                destination.ReadOnly=upgrading;browse.Enabled=!upgrading;
+                var selectedRoot=upgrading?existing:newRoot;
+                if(destination.Text!=selectedRoot)destination.Text=selectedRoot;
+                modeHint.Text=upgrading?"Upgrade replaces BobbyGames program files in the detected folder. To change location or library, choose New installation.":
+                    existing!=null?(newInstall.Checked?"New installation uses a separate folder and data. The previous installation remains untouched; Windows registration and shortcuts switch to the new one.":"Choose Upgrade to keep your existing installation, or New installation to choose a different location and library."):"Choose an editable program folder. Library data is stored separately in your user profile.";
+                UpdateLibrary();
+            }
+            finally{updating=false;}
+        }
+        private void UpdateLibrary()
+        {
+            var canChoose=!upgrade.Checked;
+            fresh.Enabled=copy.Enabled=import.Enabled=browseImport.Enabled=canChoose;
+            useDetected.Enabled=canChoose&&!string.IsNullOrWhiteSpace(detected);
+            useExisting.Enabled=canChoose&&!string.IsNullOrWhiteSpace(existingLibrary)&&File.Exists(Path.Combine(existingLibrary,"database.json"));
+            libraryHint.Text=!canChoose?"In-place upgrade always keeps the existing BobbyGames library. Choose New installation above to copy another library or start fresh.":
+                copy.Checked?"Choose the folder containing database.json. Only the selected library is copied. Its original files and settings are unchanged.":"Start fresh creates an empty library with new settings. To restore or migrate history, choose Copy an existing library or use a detected library. Retained data is not overwritten.";
+        }
+        private bool BrowseSingle(TextBox box,bool library)
+        {
+            using(var dlg=new FolderBrowserDialog{Description=library?"Choose the folder containing database.json":"Choose a new or empty installation folder",ShowNewFolderButton=!library,SelectedPath=Directory.Exists(box.Text)?box.Text:Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)})
+            {if(dlg.ShowDialog(this)!=DialogResult.OK)return false;box.Text=dlg.SelectedPath;return true;}
+        }
+        private void BrowseMultiple(TextBox box,string kind)
+        {
+            var values=box.Text.Split(new[]{'\r','\n'},StringSplitOptions.RemoveEmptyEntries).Select(x=>x.Trim()).Where(x=>x.Length>0).ToList();
+            var last=values.LastOrDefault();string initial=kind=="S"?Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory):kind=="D"?Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),"Downloads"):Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            if(last!=null&&Directory.Exists(last))initial=Path.GetDirectoryName(last)??last;
+            using(var dlg=new MultiFolderPicker(initial))if(dlg.ShowDialog(this)==DialogResult.OK)
+                box.Text=string.Join(Environment.NewLine,InstallOptions.MergeFolders(box.Text,dlg.SelectedFolders));
+        }
+        private InstallOptions Options(bool readSources=true)
+        {
+            var mode=upgrade.Checked?InstallMode.Upgrade:newInstall.Checked?InstallMode.New:InstallMode.Unselected;
+            var library=mode==InstallMode.Upgrade?LibraryMode.Keep:copy.Checked?LibraryMode.Copy:LibraryMode.Fresh;
+            var lines=sources.SelectMany(pair=>InstallOptions.MergeFolders(pair.Value.Text,new string[0]).Select(p=>pair.Key+"|"+p));
+            var options=new InstallOptions{Mode=mode,LibraryMode=library,Root=destination.Text.Trim(),Data=newData,PreviousRoot=existing,StartShortcuts=start.Checked,DesktopShortcut=desktop.Checked,ImportLibrary=library==LibraryMode.Copy?import.Text.Trim():"",Sources=readSources?Installer.ValidateSources(lines):new string[0]};
+            return Installer.ValidateOptions(options);
         }
         private void UpdatePage()
         {
             if(complete)return;
-            back.Enabled=pages.SelectedIndex>0&&!working;
-            next.Text=pages.SelectedIndex==2?"Install BobbyGames":"Next";
+            back.Enabled=pages.SelectedIndex>0&&!working;next.Text=pages.SelectedIndex==2?"Install BobbyGames":"Next";next.Enabled=!working;
             if(pages.SelectedIndex==2)
             {
-                try
-                {
-                    var o=Options();
-                    review.Text=(Installer.IsInstalled(o.Root)?"UPGRADE — library and settings retained":"FRESH INSTALL — downloads verified engine")+
-                        "\n\nProgram folder:\n"+o.Root+"\n\nLibrary and settings:\n"+Installer.PreviewDataRoot(o.Root)+
-                        "\n\nPlaynite import: "+(string.IsNullOrWhiteSpace(o.ImportLibrary)?"None / keep existing":o.ImportLibrary)+
-                        "\n\nDiscovery sources: "+o.Sources.Count(x=>x.StartsWith("I|"))+" installed, "+o.Sources.Count(x=>x.StartsWith("D|"))+" download, "+o.Sources.Count(x=>x.StartsWith("S|"))+" shortcut."+
-                        "\nDesktop shortcut: "+(o.DesktopShortcut?"Yes":"No")+"   •   Start menu shortcuts: "+(o.StartShortcuts?"Yes":"No")+"\n\nGame downloads and uncertain matches always require review.";
-                }catch(Exception ex){review.Text="Please correct your options:\n"+ex.Message;}
+                try{review.Text=Options().Describe();review.SelectionStart=0;review.ScrollToCaret();}
+                catch(Exception ex){review.Text="Please correct your options before installing:\r\n\r\n"+ex.Message;next.Enabled=false;}
             }
         }
         private async Task Next()
         {
             try
             {
-                if(pages.SelectedIndex<2){if(pages.SelectedIndex==0)Installer.ValidateRoot(destination.Text.Trim());pages.SelectedIndex++;return;}
+                if(pages.SelectedIndex<2){if(pages.SelectedIndex==0)Options(false);else Options();pages.SelectedIndex++;return;}
                 var options=Options();
-                if(MessageBox.Show(this,"Install/upgrade BobbyGames at:\n"+options.Root+"\n\nLibrary data:\n"+Installer.PreviewDataRoot(options.Root)+"\n\nProceed?","Confirm installation",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
+                // The review is the authoritative scrollable details; the confirmation repeats mode and data selection.
+                if(MessageBox.Show(this,"Proceed with "+(options.Mode==InstallMode.Upgrade?"in-place upgrade":"new installation")+"?\n\nProgram: "+options.Root+"\nData: "+options.Data+"\nLibrary: "+options.LibraryMode+(options.LibraryMode==LibraryMode.Copy?"\nSource: "+options.ImportLibrary:"")+"\n\nThis applies the options shown on Review.","Confirm installation",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
                 working=true;pages.Enabled=next.Enabled=back.Enabled=false;
                 await Installer.InstallAsync(options,(message,percent)=>{status.Text=message;progress.Value=Math.Max(0,Math.Min(100,percent));});
                 installedRoot=options.Root;complete=true;next.Visible=back.Visible=false;open.Visible=fullscreen.Visible=true;
                 status.Text="Installed. Open BobbyGames to review detected games and finish store setup.";
             }
-            catch(Exception ex){MessageBox.Show(this,ex.Message,"BobbyGames Setup",MessageBoxButtons.OK,MessageBoxIcon.Error);status.Text="Setup stopped; review the message and retry.";pages.Enabled=next.Enabled=true;UpdatePage();}
-            finally{working=false;if(!complete)back.Enabled=pages.SelectedIndex>0;}
+            catch(Exception ex){MessageBox.Show(this,ex.Message,"BobbyGames Setup",MessageBoxButtons.OK,MessageBoxIcon.Error);status.Text="Setup stopped; review the message and retry.";pages.Enabled=true;}
+            finally{working=false;if(!complete)UpdatePage();}
         }
         private void Open(bool full){try{Installer.Launch(installedRoot,full);Close();}catch(Exception ex){MessageBox.Show(this,ex.Message,"BobbyGames");}}
     }

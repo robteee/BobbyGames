@@ -1,3 +1,4 @@
+using BobbyGames.Setup;
 using BobbyGames;
 using System.Threading;
 var root = Path.Combine(Path.GetTempPath(), "bobby-test-" + Guid.NewGuid().ToString("N"));
@@ -84,6 +85,32 @@ try
     cancelled.Cancel();
     try { SmartGameScanner.Scan(root, cancelled.Token); throw new Exception("cancellation ignored"); }
     catch (OperationCanceledException) { assertions++; Console.WriteLine("PASS cancellation honored"); }
+    var categories=new[]{@"C:\Users\Rob\Desktop\Completed",@"C:\Users\Rob\Desktop\In Progress",@"C:\Users\Rob\Desktop\Upcoming"};
+    var selected=InstallOptions.MergeFolders(categories[0]+"\r\n ",categories);
+    Assert(selected.SequenceEqual(categories),"multi-folder selection appends all three categories without duplicates");
+    Assert(InstallOptions.MergeFolders(" \n"+categories[0],new[]{categories[0].ToLowerInvariant()}).Length==1,"folder merge trims and deduplicates case-insensitively");
+    var plan=new InstallOptions{Mode=InstallMode.New,LibraryMode=LibraryMode.Fresh,Root=@"D:\BobbyGames",Data=@"C:\Users\Rob\AppData\Local\Rob Holdings\BobbyGames Data Instances\new",PreviousRoot=@"C:\BobbyGames",DesktopShortcut=false,StartShortcuts=true,ImportLibrary="",Sources=selected.Select(x=>"S|"+x).ToArray()};
+    var summary=plan.Describe();
+    Assert(summary.Contains("Start fresh — empty library")&&!summary.Contains("Keep existing BobbyGames library"),"fresh review never claims library retained");
+    Assert(summary.Contains("Previous installation and data will be left in place")&&summary.Contains(@"C:\BobbyGames")&&summary.Contains(@"D:\BobbyGames"),"new destination and preservation of old installation disclosed");
+    Assert(categories.All(x=>summary.Contains(x))&&summary.Contains("Game shortcut folders (3)"),"review lists all selected folders by name and count");
+    Assert(summary.Contains("Desktop shortcut: No")&&summary.Contains("Start menu shortcuts: Yes"),"review reflects shortcut selections");
+    plan.LibraryMode=LibraryMode.Copy;plan.ImportLibrary=@"C:\Playnite\library";summary=plan.Describe();
+    Assert(summary.Contains("Copy selected library")&&summary.Contains(plan.ImportLibrary)&&!summary.Contains("Start fresh"),"copy review gives exact source, not fresh or retain");
+    plan.Mode=InstallMode.Upgrade;plan.LibraryMode=LibraryMode.Keep;plan.Root=plan.PreviousRoot;plan.ImportLibrary="";summary=plan.Describe();
+    Assert(summary.Contains("UPGRADE EXISTING INSTALLATION")&&summary.Contains("Keep existing BobbyGames library")&&!summary.Contains("Previous installation and data will be left in place"),"upgrade review accurately describes retention");
+    plan.ValidateSelection();
+    Assert(true,"explicit keep selection is valid for upgrade");
+    void InvalidPlan(InstallMode mode,LibraryMode library,string import,string name)
+    {
+        plan.Mode=mode;plan.LibraryMode=library;plan.ImportLibrary=import;
+        try{plan.ValidateSelection();throw new Exception("Invalid plan accepted: "+name);}catch(InvalidOperationException){Assert(true,name);}
+    }
+    InvalidPlan(InstallMode.Unselected,LibraryMode.Fresh,"","detected install does not choose an upgrade implicitly");
+    InvalidPlan(InstallMode.Upgrade,LibraryMode.Fresh,"","upgrade cannot claim fresh library");
+    InvalidPlan(InstallMode.New,LibraryMode.Keep,"","new installation cannot silently retain existing data");
+    InvalidPlan(InstallMode.New,LibraryMode.Copy,"","copy mode requires explicit library source");
+    InvalidPlan(InstallMode.New,LibraryMode.Fresh,@"C:\Playnite\library","fresh mode cannot silently import a source");
     Console.WriteLine($"{assertions} assertions passed.");
 }
 finally { Directory.Delete(root, true); }
