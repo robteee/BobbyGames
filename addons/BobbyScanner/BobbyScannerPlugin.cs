@@ -26,6 +26,21 @@ namespace BobbyGames.ScannerAddon
             Properties = new GenericPluginProperties { HasSettings = false };
         }
 
+        public override void OnApplicationStarted(OnApplicationStartedEventArgs args)
+        {
+            // Only brand the isolated BobbyGames installation, not a regular Playnite instance.
+            if (!File.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "BobbyGames.install"))) return;
+            try
+            {
+                var app = Application.Current;
+                app?.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (app.MainWindow != null) app.MainWindow.Title = "BobbyGames";
+                }));
+            }
+            catch (Exception ex) { Logger.Error(ex, "Could not set BobbyGames window title."); }
+        }
+
         private string IgnoredFile => Path.Combine(GetPluginUserDataPath(), "ignored.txt");
         private HashSet<string> ReadIgnored() => new HashSet<string>(File.Exists(IgnoredFile) ? File.ReadAllLines(IgnoredFile) : new string[0], StringComparer.OrdinalIgnoreCase);
         private string RootFile => Path.Combine(GetPluginUserDataPath(), "roots.txt");

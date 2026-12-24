@@ -3,7 +3,7 @@
     <TargetFramework>net462</TargetFramework>
     <LangVersion>latest</LangVersion>
     <AssemblyName>BobbyScanner</AssemblyName>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <PlatformTarget>AnyCPU</PlatformTarget>
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
   </PropertyGroup>
