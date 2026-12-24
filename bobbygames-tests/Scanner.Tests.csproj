@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../packaging/installer/InstallOptions.cs" Link="InstallOptions.cs" />
+    <Compile Include="../packaging/installer/LibraryMigration.cs" Link="LibraryMigration.cs" />
     <Compile Include="../source/Playnite/BobbyGames/SmartGameScanner.cs" Link="SmartGameScanner.cs" />
   </ItemGroup>
 </Project>

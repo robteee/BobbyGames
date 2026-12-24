@@ -107,10 +107,41 @@ try
         try{plan.ValidateSelection();throw new Exception("Invalid plan accepted: "+name);}catch(InvalidOperationException){Assert(true,name);}
     }
     InvalidPlan(InstallMode.Unselected,LibraryMode.Fresh,"","detected install does not choose an upgrade implicitly");
-    InvalidPlan(InstallMode.Upgrade,LibraryMode.Fresh,"","upgrade cannot claim fresh library");
+    plan.Mode=InstallMode.Upgrade;plan.LibraryMode=LibraryMode.Copy;plan.ImportLibrary=@"C:\Playnite\library";plan.PreviousData=@"C:\OriginalData";plan.Data=@"C:\NewData";
+    plan.ValidateSelection();
+    Assert(plan.Describe().Contains("previous BobbyGames data will be retained")&&plan.Describe().Contains(plan.PreviousData)&&plan.Describe().Contains(plan.ImportLibrary),"upgrade can copy another populated library and review retains previous data");
+    plan.LibraryMode=LibraryMode.Fresh;plan.ImportLibrary="";
+    plan.ValidateSelection();
+    Assert(plan.Describe().Contains("Start fresh")&&plan.Describe().Contains(plan.PreviousData),"upgrade can start fresh only in separate data");
+    InvalidPlan(InstallMode.Upgrade,LibraryMode.Copy,"","upgrade copy requires explicit source");
     InvalidPlan(InstallMode.New,LibraryMode.Keep,"","new installation cannot silently retain existing data");
     InvalidPlan(InstallMode.New,LibraryMode.Copy,"","copy mode requires explicit library source");
     InvalidPlan(InstallMode.New,LibraryMode.Fresh,@"C:\Playnite\library","fresh mode cannot silently import a source");
+    var profile=Path.Combine(root,"Playnite profile");
+    var library=Path.Combine(profile,"library");
+    Directory.CreateDirectory(Path.Combine(library,"games"));
+    Directory.CreateDirectory(Path.Combine(library,"files","artwork"));
+    Directory.CreateDirectory(Path.Combine(library,"categories"));
+    File.WriteAllText(Path.Combine(library,"database.json"),"{\"Version\":7}");
+    File.WriteAllText(Path.Combine(library,"games","mock.json"),"{\"Name\":\"Mock game\",\"Playtime\":3600}");
+    File.WriteAllText(Path.Combine(library,"categories","category.json"),"{\"Name\":\"Completed\"}");
+    File.WriteAllBytes(Path.Combine(library,"files","artwork","cover.png"),new byte[]{1,2,3,4});
+    string DetectFixture(string path)=>Path.Combine(path,"library");
+    Assert(LibraryMigration.Resolve(library,DetectFixture)==library,"populated library directory accepted directly");
+    Assert(LibraryMigration.Resolve(profile,DetectFixture)==library,"populated profile parent resolves to actual database");
+    var empty=Path.Combine(root,"Empty");Directory.CreateDirectory(empty);
+    try{LibraryMigration.Resolve(empty,DetectFixture);throw new Exception("empty source accepted");}
+    catch(IOException ex){Assert(ex.Message.Contains("Source library")&&ex.Message.Contains(empty),"invalid source error names field and path");}
+    var clone=Path.Combine(root,"Copy");
+    LibraryMigration.CopyTree(library,clone);
+    foreach(var file in Directory.GetFiles(library,"*",SearchOption.AllDirectories))
+        Assert(File.ReadAllBytes(file).SequenceEqual(File.ReadAllBytes(Path.Combine(clone,Path.GetRelativePath(library,file)))),"copy preserves "+Path.GetRelativePath(library,file));
+    File.WriteAllText(Path.Combine(clone,"games","mock.json"),"changed copy");
+    Assert(File.ReadAllText(Path.Combine(library,"games","mock.json")).Contains("3600"),"editing imported record never modifies source");
+    try{LibraryMigration.CopyTree(library,clone);throw new Exception("overwrite accepted");}
+    catch(IOException){Assert(File.ReadAllText(Path.Combine(clone,"games","mock.json"))=="changed copy","existing copy destination never overwritten");}
+    Assert(LibraryMigration.AvailableSibling(empty)==empty,"empty destination allowed");
+    Assert(LibraryMigration.AvailableSibling(profile)==profile+"-New","occupied default suggests separate new folder");
     Console.WriteLine($"{assertions} assertions passed.");
 }
 finally { Directory.Delete(root, true); }
